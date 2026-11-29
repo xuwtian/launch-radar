@@ -80,6 +80,14 @@
     return '<span class="badge tier-' + t.toLowerCase() + '">' + t.toUpperCase() + '</span>';
   }
 
+  /** Five-segment signal meter for the score: filled bars = score / 20. */
+  function sigBars(score, tier) {
+    var filled = Math.max(0, Math.min(5, Math.round(score / 20)));
+    var bars = '';
+    for (var i = 0; i < 5; i++) bars += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
+    return '<span class="sig sig-' + tier.toLowerCase() + '" title="Signal strength ' + score + '/100">' + bars + '</span>';
+  }
+
   function rowHtml(r) {
     return '<tr data-slug="' + esc(r.slug) + '"' + (state.sel === r.slug ? ' class="sel"' : '') + '>' +
       '<td class="num">' + r.rank + '</td>' +
@@ -95,7 +103,7 @@
       '<td class="num">' + r.comp_multiple.toFixed(2) + '×</td>' +
       '<td class="num imp">' + money(r.implied_value_usd) + '</td>' +
       '<td class="num">' + r.odds_pct.toFixed(1) + '%</td>' +
-      '<td class="num"><b>' + r.score + '</b></td></tr>';
+      '<td class="num"><b>' + r.score + '</b> ' + sigBars(r.score, r.tier) + '</td></tr>';
   }
 
   function renderBoard() {
@@ -146,9 +154,90 @@
       '+ <b>' + m.record_years.toFixed(4) + '</b> × record years = ' + years.toFixed(2) + '<br>' +
       '+ <b>' + m.log_chains.toFixed(4) + '</b> × log(1 + chains) = ' + logChains.toFixed(3) + '<br>' +
       '= log(mcap) <b>' + r.predicted_log_mcap.toFixed(3) + '</b><br>= <b>' + full(r.implied_value_usd) + '</b> implied value</div>' +
+      '<h3>What-if lab — tune the signal</h3>' +
+      '<div class="lab">' +
+      '<p class="lab-note">Move the sliders and the same fitted regression re-prices this protocol. The board doesn\u2019t change — this is a sandbox, not a new ranking.</p>' +
+      '<label class="lab-row"><span>TVL <b id="lab-tvl-v"></b></span><input id="lab-tvl" type="range" min="0.25" max="4" step="0.05" value="1"></label>' +
+      '<label class="lab-row"><span>7-day growth <b id="lab-growth-v"></b></span><input id="lab-growth" type="range" min="-60" max="120" step="0.1"></label>' +
+      '<label class="lab-row"><span>Extra years on record <b id="lab-years-v"></b></span><input id="lab-years" type="range" min="0" max="5" step="0.5" value="0"></label>' +
+      '<label class="lab-row"><span>Chains <b id="lab-chains-v"></b></span><input id="lab-chains" type="range" min="1" max="8" step="1"></label>' +
+      '<div class="lab-out" id="lab-out" aria-live="polite"></div>' +
+      '<button class="lab-reset" id="lab-reset" type="button">Reset to the board\u2019s figures</button>' +
+      '</div>' +
       '<p class="caveat">The regression is fitted at runtime from the ' + D.comps_n + ' tokenized protocols in this snapshot (see the Method page). The comp cross-check above is the old category-median model kept for comparison — the two disagree here by design, because the regression lets market cap grow more slowly than TVL.</p>' +
       '<h3>Farm plan — 9 steps</h3><ol class="steps">' + steps + '</ol>' +
       '<p class="caveat">This protocol records no token in the snapshot dated ' + D.as_of + '. That is DefiLlama\u2019s record, not proof it has none, and the implied value, the launch odds and the net figure are this model\u2019s estimates, not predictions that a token will launch or what it would trade at. Gas figures are generic public estimates, not quotes.</p>';
+    wireLab(r);
+  }
+
+  /**
+   * What-if lab: re-runs the same fitted regression (coefficients from D.model, formulas
+   * printed on the Method page) on slider-adjusted inputs. The board's own figures are
+   * never touched; the lab only answers "what if this protocol grew?".
+   */
+  function wireLab(r) {
+    var m = D.model;
+    var baseYears = (r.age_days === null || r.age_days === undefined) ? 1.0 : r.age_days / 365;
+    // Exact board inputs. The growth slider snaps to its step, so until the user moves it
+    // the lab computes from the row's exact growth — that is what makes the defaults
+    // reproduce the board's own figures to the dollar.
+    var baseGrowth = (r.change_7d === null || r.change_7d === undefined) ? 0 : Math.min(120, Math.max(-60, r.change_7d));
+    var baseChains = Math.max(1, r.chains.length || 1);
+    var maxChains = Math.max.apply(null, rows.map(function (x) { return x.chains.length; }));
+    var tvlEl = document.getElementById('lab-tvl');
+    var growthEl = document.getElementById('lab-growth');
+    var yearsEl = document.getElementById('lab-years');
+    var chainsEl = document.getElementById('lab-chains');
+    var outEl = document.getElementById('lab-out');
+    if (!tvlEl || !outEl) return;
+    growthEl.value = String(baseGrowth);
+    chainsEl.max = String(Math.max(8, maxChains));
+    chainsEl.value = String(baseChains);
+    var growthTouched = false;
+    function tierOfScore(s) { return s >= 72 ? 'Worth' : s >= 50 ? 'Marginal' : 'Skip'; }
+    function moneyDelta(d) {
+      if (d === 0) return '±$0';
+      return (d > 0 ? '+' : '−') + full(Math.abs(d));
+    }
+    function ptsDelta(d, digits) {
+      if (d === 0) return '±0';
+      return (d > 0 ? '+' : '−') + Math.abs(d).toFixed(digits);
+    }
+    function update() {
+      var mult = Number(tvlEl.value);
+      var growthPct = growthTouched ? Number(growthEl.value) : baseGrowth;
+      var extra = Number(yearsEl.value);
+      var nChains = Number(chainsEl.value);
+      var growthFrac = Math.min(1.2, Math.max(-0.6, growthPct / 100));
+      var years = baseYears + extra;
+      var logMcap = m.intercept + m.log_tvl * Math.log(r.tvl_usd * mult) + m.growth * growthFrac +
+        m.record_years * years + m.log_chains * Math.log(1 + nChains);
+      var implied = Math.max(1, Math.round(Math.exp(logMcap)));
+      var z = 0.72 * Math.log(Math.max(1, implied) / 1e6) - 3.25 + 0.7 * growthFrac + 0.1 * years - 0.2 * Math.log(1 + nChains);
+      var odds = Math.round(100 / (1 + Math.exp(-z)) * 10) / 10;
+      var below = rows.filter(function (x) { return x.implied_value_usd < implied; }).length;
+      var pct = rows.length > 1 ? below / (rows.length - 1) : 1;
+      var score = Math.round(0.5 * pct * 100 + 0.5 * odds);
+      var tier = tierOfScore(score);
+      document.getElementById('lab-tvl-v').textContent = '×' + mult.toFixed(2);
+      document.getElementById('lab-growth-v').textContent = (growthPct > 0 ? '+' : '') + growthPct.toFixed(1) + '%';
+      document.getElementById('lab-years-v').textContent = '+' + extra + 'y';
+      document.getElementById('lab-chains-v').textContent = String(nChains);
+      outEl.innerHTML =
+        'If TVL were <b>' + full(Math.round(r.tvl_usd * mult)) + '</b>, growth <b>' + (growthPct > 0 ? '+' : '') + growthPct.toFixed(1) + '%</b>, ' +
+        years.toFixed(1) + 'y on record, ' + nChains + ' chain' + (nChains === 1 ? '' : 's') + ' &rarr; ' +
+        '<b>' + full(implied) + '</b> implied &middot; <b>' + odds.toFixed(1) + '%</b> odds &middot; score <b>' + score + '</b> &middot; tier <b>' + tier + '</b>' +
+        '<br><span class="lab-delta">vs the board: ' + moneyDelta(implied - r.implied_value_usd) + ' implied &middot; ' +
+        ptsDelta(Math.round((odds - r.odds_pct) * 10) / 10, 1) + ' pts odds &middot; ' + ptsDelta(score - r.score, 0) + ' pts score</span>';
+    }
+    [tvlEl, yearsEl, chainsEl].forEach(function (el) { el.addEventListener('input', update); });
+    growthEl.addEventListener('input', function () { growthTouched = true; update(); });
+    document.getElementById('lab-reset').addEventListener('click', function () {
+      tvlEl.value = '1'; growthEl.value = String(baseGrowth); yearsEl.value = '0'; chainsEl.value = String(baseChains);
+      growthTouched = false;
+      update();
+    });
+    update();
   }
 
   function renderLive() {
@@ -202,13 +291,111 @@
       '<p>Model version <code>' + esc(D.model_version) + '</code> · Snapshot: ' + esc(D.source) + '</p>';
   }
 
+  // ---- Radar scope: all 200 rows as blips on one screen ----
+  var scopeBuilt = false;
+  var scopeMode = 'score';
+  var scopeLogMin = 0;
+  var scopeLogMax = 1;
+
+  /** Deterministic 0..1 hash of a string, for spreading blips inside their sector. */
+  function slugHash(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) / 4294967296;
+  }
+
+  /** Radius from the centre: score mode puts the strongest signals nearest the middle. */
+  function scopeRadius(r, mode) {
+    if (mode === 'value') {
+      var norm = (Math.log(r.implied_value_usd) - scopeLogMin) / (scopeLogMax - scopeLogMin);
+      return Math.max(4, (1 - norm) * 270);
+    }
+    return Math.max(4, (1 - r.score / 100) * 270);
+  }
+
+  function updateRingLabels() {
+    var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    if (scopeMode === 'value') {
+      set('ring-label-75', money(Math.exp(scopeLogMin + 0.75 * (scopeLogMax - scopeLogMin))));
+      set('ring-label-50', money(Math.exp(scopeLogMin + 0.5 * (scopeLogMax - scopeLogMin))));
+      set('ring-label-25', money(Math.exp(scopeLogMin + 0.25 * (scopeLogMax - scopeLogMin))));
+    } else {
+      set('ring-label-75', '75');
+      set('ring-label-50', '50');
+      set('ring-label-25', '25');
+    }
+  }
+
+  function renderScope() {
+    var cats = [];
+    rows.forEach(function (r) { var c = catName(r.category); if (cats.indexOf(c) < 0) cats.push(c); });
+    cats.sort();
+    var sectorW = 360 / cats.length;
+    var logImps = rows.map(function (r) { return Math.log(r.implied_value_usd); });
+    scopeLogMin = Math.min.apply(null, logImps);
+    scopeLogMax = Math.max.apply(null, logImps);
+    var html = '';
+    rows.forEach(function (r) {
+      var ci = cats.indexOf(catName(r.category));
+      var j1 = slugHash(r.slug), j2 = slugHash(r.slug + '#r');
+      var ang = (ci * sectorW + sectorW * (0.1 + 0.8 * j1)) * Math.PI / 180;
+      var rad = scopeRadius(r, scopeMode) + (j2 - 0.5) * 10;
+      var x = 300 + rad * Math.cos(ang), y = 300 + rad * Math.sin(ang);
+      var br = r.tier === 'Worth' ? 6 : r.tier === 'Marginal' ? 4.5 : 3;
+      html += '<circle class="dot tier-' + r.tier.toLowerCase() + (r.heat === 'hot' ? ' hot' : '') + '" data-slug="' + esc(r.slug) +
+        '" data-ang="' + ang.toFixed(4) + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + br + '">' +
+        '<title>' + esc(r.name) + ' — #' + r.rank + ' · ' + esc(catName(r.category)) + ' · ' + money(r.implied_value_usd) + ' · ' + r.odds_pct.toFixed(1) + '% odds · score ' + r.score + '</title></circle>';
+    });
+    document.getElementById('scope-blips').innerHTML = html;
+    document.getElementById('scope-legend').innerHTML =
+      '<span class="lg worth">●</span> Worth ' + D.tiers.worth +
+      ' &nbsp;<span class="lg marginal">●</span> Marginal ' + D.tiers.marginal +
+      ' &nbsp;<span class="lg skip">●</span> Skip ' + D.tiers.skip;
+    updateRingLabels();
+    var blipsG = document.getElementById('scope-blips');
+    var readout = document.getElementById('scope-readout');
+    blipsG.addEventListener('mouseover', function (e) {
+      var c = e.target.closest('circle[data-slug]');
+      if (!c) return;
+      var r = bySlug[c.getAttribute('data-slug')];
+      if (r) readout.textContent = '#' + r.rank + ' ' + r.name + ' · ' + catName(r.category) + ' — ' + money(r.implied_value_usd) + ' implied · ' + r.odds_pct.toFixed(1) + '% odds · score ' + r.score + ' · ' + r.tier + ' (click for detail)';
+    });
+    blipsG.addEventListener('click', function (e) {
+      var c = e.target.closest('circle[data-slug]');
+      if (!c) return;
+      location.hash = '#/detail/' + c.getAttribute('data-slug');
+    });
+    document.getElementById('scope-by-score').addEventListener('click', function () { setScopeMode('score'); });
+    document.getElementById('scope-by-value').addEventListener('click', function () { setScopeMode('value'); });
+    scopeBuilt = true;
+  }
+
+  function setScopeMode(mode) {
+    if (mode === scopeMode) return;
+    scopeMode = mode;
+    document.getElementById('scope-by-score').classList.toggle('active', mode === 'score');
+    document.getElementById('scope-by-value').classList.toggle('active', mode === 'value');
+    updateRingLabels();
+    var dots = document.querySelectorAll('#scope-blips circle[data-slug]');
+    dots.forEach(function (c) {
+      var r = bySlug[c.getAttribute('data-slug')];
+      if (!r) return;
+      var ang = Number(c.getAttribute('data-ang'));
+      var rad = scopeRadius(r, mode);
+      c.setAttribute('cx', (300 + rad * Math.cos(ang)).toFixed(1));
+      c.setAttribute('cy', (300 + rad * Math.sin(ang)).toFixed(1));
+    });
+  }
+
   function showTab(tab) {
     state.tab = tab;
     var tabs = document.querySelectorAll('#tabs button');
     tabs.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
     document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
+    document.getElementById('view-scope').classList.toggle('hidden', tab !== 'scope');
     document.getElementById('view-live').classList.toggle('hidden', tab !== 'live');
     document.getElementById('view-method').classList.toggle('hidden', tab !== 'method');
+    if (tab === 'scope' && !scopeBuilt) renderScope();
     if (tab === 'live') renderLive();
     if (tab === 'method') renderMethod();
   }
@@ -225,6 +412,7 @@
     }
     state.sel = null;
     if (parts[0] === 'live') showTab('live');
+    else if (parts[0] === 'scope') showTab('scope');
     else if (parts[0] === 'method') showTab('method');
     else showTab('board');
     renderBoard();

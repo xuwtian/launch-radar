@@ -17,9 +17,35 @@
 </header>
 <nav class="tabs" id="tabs">
   <button data-tab="board" class="active">Board</button>
+  <button data-tab="scope">Scope</button>
   <button data-tab="live">Live tokens</button>
   <button data-tab="method">How the model works</button>
 </nav>
+<section id="view-scope" class="view hidden">
+  <p class="note">Every protocol on the board, as one radar screen. Distance from the centre is the signal: the closer a blip, the higher its score — the nearer it sits to a launch. Colour is the tier; bigger blips are Worth. Blips are grouped by category around the dial. Hover to read a blip, click it to open the full detail.</p>
+  <div class="scope-controls">
+    <span class="scope-label">Range by</span>
+    <button id="scope-by-score" class="scope-mode active" type="button">Score</button>
+    <button id="scope-by-value" class="scope-mode" type="button">Implied value</button>
+    <span class="scope-legend" id="scope-legend"></span>
+  </div>
+  <div class="scope-wrap" id="scope-wrap">
+    <svg id="scope-svg" viewBox="0 0 600 600" role="img" aria-label="Radar scope of all 200 protocols">
+      <circle cx="300" cy="300" r="270" class="ring outer"/>
+      <circle cx="300" cy="300" r="202.5" class="ring"/>
+      <circle cx="300" cy="300" r="135" class="ring"/>
+      <circle cx="300" cy="300" r="67.5" class="ring"/>
+      <line x1="300" y1="30" x2="300" y2="570" class="cross"/>
+      <line x1="30" y1="300" x2="570" y2="300" class="cross"/>
+      <text x="300" y="52" class="ring-label" id="ring-label-75">75</text>
+      <text x="300" y="119" class="ring-label" id="ring-label-50">50</text>
+      <text x="300" y="187" class="ring-label" id="ring-label-25">25</text>
+      <g id="scope-blips"></g>
+    </svg>
+    <div class="scope-sweep" aria-hidden="true"></div>
+  </div>
+  <p class="scope-readout" id="scope-readout">Hover a blip to read it — or click to open the full detail.</p>
+</section>
 <section id="view-board" class="view">
   <div class="controls" id="controls">
     <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">

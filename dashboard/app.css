@@ -87,6 +87,56 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 .comp td.num{font-family:var(--mono)}
 .foot{position:relative;z-index:1;border-top:1px solid var(--line);padding:14px 28px 22px;
   font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+/* ---- signal bars in the Score column ---- */
+.sig{display:inline-flex;gap:2px;vertical-align:middle;margin-left:6px}
+.sig i{width:4px;height:10px;background:var(--line2);border-radius:1px}
+.sig-worth i.on{background:var(--grn)}
+.sig-marginal i.on{background:var(--amb)}
+.sig-skip i.on{background:var(--mut)}
+
+/* ---- radar scope tab ---- */
+.scope-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.scope-label{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.scope-mode{background:var(--panel);color:var(--mut);border:1px solid var(--line);font-family:var(--mono);
+  font-size:13px;padding:7px 14px;cursor:pointer;border-radius:5px}
+.scope-mode.active{background:var(--panel2);color:var(--grn);border-color:var(--line2)}
+.scope-legend{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--mut)}
+.scope-legend .lg.worth{color:var(--grn)}
+.scope-legend .lg.marginal{color:var(--amb)}
+.scope-legend .lg.skip{color:var(--mut)}
+.scope-wrap{position:relative;max-width:640px;margin:6px auto;aspect-ratio:1/1}
+.scope-wrap svg{width:100%;height:100%;display:block}
+.scope-sweep{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(61,255,122,.30),rgba(61,255,122,.05) 70deg,transparent 110deg);
+  animation:spin 6s linear infinite}
+.ring{fill:none;stroke:var(--line2);stroke-width:1}
+.ring.outer{stroke:var(--grn-d)}
+.cross{stroke:var(--line);stroke-width:1}
+.ring-label{fill:var(--dim);font-family:var(--mono);font-size:10px;text-anchor:middle}
+.dot{cursor:pointer;transition:cx .45s ease,cy .45s ease}
+.dot.tier-worth{fill:var(--grn);animation:blip 2.4s ease-in-out infinite}
+.dot.tier-marginal{fill:var(--amb)}
+.dot.tier-skip{fill:var(--mut)}
+.dot.hot{stroke:#eaffef;stroke-width:1}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.45}}
+.scope-readout{font-family:var(--mono);font-size:13px;color:var(--mut);text-align:center;margin:8px 0 0}
+
+/* ---- what-if lab in the detail panel ---- */
+.lab{border:1px solid var(--line2);border-radius:8px;padding:12px 14px;margin:10px 0;background:#0a120b}
+.lab-note{font-size:13px;color:var(--mut);margin:0 0 10px}
+.lab-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-family:var(--mono);font-size:12.5px;color:var(--ink);margin-bottom:10px}
+.lab-row span b{color:var(--grn)}
+.lab-row input{grid-column:1 / -1;width:100%;accent-color:var(--grn)}
+.lab-out{font-family:var(--mono);font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:10px}
+.lab-out b{color:var(--grn)}
+.lab-delta{color:var(--mut)}
+.lab-reset{background:var(--panel);color:var(--mut);border:1px solid var(--line2);font-family:var(--mono);
+  font-size:12px;padding:6px 12px;cursor:pointer;border-radius:5px;margin-top:10px}
+.lab-reset:hover{color:var(--ink);border-color:var(--grn-d)}
+@media (prefers-reduced-motion:reduce){
+  .radar .sweep,.scope-sweep,.dot.tier-worth{animation:none}
+}
 @media (max-width:900px){
   .board-wrap{flex-direction:column}
   .detail{flex:1 1 auto;max-width:none;position:static;max-height:none}

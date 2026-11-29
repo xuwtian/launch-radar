@@ -17,8 +17,9 @@ Then open http://localhost:8080/dashboard/. The dashboard is plain static files;
 
 ## What it does
 
-- **Board** — 200 protocols ranked by implied value: the snapshot's 40-protocol watchlist plus the 160 pre-token protocols below its $50m floor with the most TVL. Sortable (rank, TVL, growth, age, launch odds, score), and filterable by category, chain, TVL range, scope, tier and search. Each row shows its launch odds, its 0–100 score and its tier.
-- **Detail view** — click any row: the protocol's facts, its launch odds, score and rank range, the exact regression arithmetic behind its implied value, the comp cross-check, and a 9-step farm plan with costs and times, netted to the dollar.
+- **Board** — 200 protocols ranked by implied value: the snapshot's 40-protocol watchlist plus the 160 pre-token protocols below its $50m floor with the most TVL. Sortable (rank, TVL, growth, age, launch odds, score), and filterable by category, chain, TVL range, scope, tier and search. Each row shows its launch odds, its 0–100 score and its tier, with a five-bar signal meter beside the score.
+- **Scope** — the whole board as one radar screen: every protocol is a blip, grouped by category around the dial. Distance from the centre is the signal — the closer a blip, the higher its score. Colour is the tier, bigger blips are Worth, and a sweep line circles the screen. Range by score or by implied value; hover to read a blip, click it to open its detail.
+- **Detail view** — click any row: the protocol's facts, its launch odds, score and rank range, the exact regression arithmetic behind its implied value, the comp cross-check, and a 9-step farm plan with costs and times, netted to the dollar. A what-if lab lets you move TVL, growth, years on record and chain count and watch the same fitted regression re-price the protocol — a sandbox; the board never changes.
 - **Live tokens** — the protocols that already trade, kept apart with the market's own values, never mixed into the ranked board.
 - **How the model works** — the fitted regression with its coefficients, the validation results, the launch-odds formula, the score and tiers, the rank ranges, the full comp table, and what the model does not claim.
 
