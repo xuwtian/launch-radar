@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="radar" aria-hidden="true"><span class="sweep"></span><span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span></div>
+  <div class="title">
+    <h1>LAUNCH RADAR</h1>
+    <p class="sub">Pre-token protocols, ranked by what a launch would be worth — and how to farm each one.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="board" class="active">Board</button>
+  <button data-tab="live">Live tokens</button>
+  <button data-tab="method">How the model works</button>
+</nav>
+<section id="view-board" class="view">
+  <div class="controls" id="controls">
+    <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
+    <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+    <select id="f-tvl" aria-label="TVL range">
+      <option value="">Any TVL</option>
+      <option value="50">$50m+</option>
+      <option value="100">$100m+</option>
+      <option value="500">$500m+</option>
+      <option value="1000">$1bn+</option>
+    </select>
+    <select id="f-scope" aria-label="Scope">
+      <option value="all">Watchlist + early</option>
+      <option value="watchlist">Watchlist only</option>
+      <option value="early">Early only</option>
+    </select>
+    <select id="f-tier" aria-label="Tier">
+      <option value="">All tiers</option>
+      <option value="Worth">Worth</option>
+      <option value="Marginal">Marginal</option>
+      <option value="Skip">Skip</option>
+    </select>
+    <select id="f-sort" aria-label="Sort">
+      <option value="rank">Sort: rank</option>
+      <option value="tvl">Sort: TVL</option>
+      <option value="growth">Sort: 7d growth</option>
+      <option value="age">Sort: age</option>
+      <option value="odds">Sort: launch odds</option>
+      <option value="score">Sort: score</option>
+    </select>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="board-wrap">
+    <table class="board" id="board">
+      <thead><tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+        <th class="num">Comp ×</th><th class="num">Implied value</th>
+        <th class="num">Odds</th><th class="num">Score</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+</section>
+<section id="view-live" class="view hidden">
+  <p class="note">These protocols already trade. The board shows the market's own value for them — never a model's. They are kept apart from the ranked board so a reader never mistakes a live token for a launch still to come.</p>
+  <table class="board" id="live-table">
+    <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th></tr></thead>
+    <tbody id="live-rows"></tbody>
+  </table>
+</section>
+<section id="view-method" class="view hidden">
+  <div class="method" id="method"></div>
+</section>
+<footer class="foot" id="foot"></footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
